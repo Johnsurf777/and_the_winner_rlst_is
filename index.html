@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>La Grande Sfida di Dimagrimento degli RLST</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<style>
+  :root{
+    --bg:#14213d; --card:#1d2d50; --text:#f5f5f5; --muted:#a9b4cc;
+    --accent:#fca311; --gold:#f5c518; --silver:#c0c7d1; --bronze:#cd7f32;
+    --ok:#2ecc71; --bad:#e74c3c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{min-height:100vh;padding:20px 16px calc(32px + env(safe-area-inset-bottom));overflow-x:hidden}
+  .wrap{max-width:520px;margin:0 auto}
+  header{text-align:center;margin-bottom:20px}
+  header .emoji{font-size:44px}
+  h1{font-size:24px;line-height:1.2;margin-top:6px}
+  header p{color:var(--muted);font-size:14px;margin-top:6px}
+
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .card h2{font-size:18px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+  .field{position:relative}
+  input{width:100%;font-size:20px;padding:12px 40px 12px 12px;border-radius:10px;border:2px solid transparent;background:#0f1a33;color:var(--text);outline:none;-webkit-appearance:none}
+  input:focus{border-color:var(--accent)}
+  input.err{border-color:var(--bad)}
+  .unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+  .live{margin-top:10px;font-size:14px;color:var(--muted);min-height:18px}
+  .live b{color:var(--text)}
+
+  .btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;background:var(--accent);color:#14213d;margin-top:6px;transition:transform .1s}
+  .btn:active{transform:scale(.97)}
+  .btn.secondary{background:transparent;color:var(--muted);border:2px solid #2c3e66;font-size:15px;font-weight:600;padding:12px;margin-top:10px}
+  .msg-err{color:var(--bad);text-align:center;font-size:14px;margin-top:10px;min-height:18px}
+
+  /* Countdown */
+  #countdown{position:fixed;inset:0;background:rgba(10,16,32,.95);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:50}
+  #countdown .num{font-size:140px;font-weight:900;color:var(--accent);animation:pop .9s ease-out}
+  #countdown .sub{color:var(--muted);font-size:18px;margin-top:10px}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+
+  /* Risultati */
+  #result{display:none}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:24px 0 10px;min-height:300px}
+  .place{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(40px)}
+  .place.show{animation:rise .7s ease-out forwards}
+  @keyframes rise{to{opacity:1;transform:translateY(0)}}
+  .medal{font-size:46px;line-height:1}
+  .pname{font-weight:800;font-size:17px;margin-top:4px;text-align:center;word-break:break-word}
+  .ppct{font-size:22px;font-weight:900;margin-top:2px}
+  .pkg{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .block{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-size:34px;font-weight:900;color:rgba(0,0,0,.45)}
+  .p1 .block{height:150px;background:linear-gradient(180deg,#ffe066,var(--gold))}
+  .p2 .block{height:110px;background:linear-gradient(180deg,#e8edf2,var(--silver))}
+  .p3 .block{height:80px;background:linear-gradient(180deg,#e3a368,var(--bronze))}
+  .p1 .ppct{color:var(--gold)} .p2 .ppct{color:var(--silver)} .p3 .ppct{color:var(--bronze)}
+
+  .winner-msg{background:linear-gradient(135deg,#fca311,#f5c518);color:#14213d;border-radius:16px;padding:18px;font-size:17px;line-height:1.45;text-align:center;font-weight:600;opacity:0}
+  .winner-msg.show{animation:rise .8s ease-out forwards}
+  .winner-msg .wname{font-weight:900;font-size:20px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 4px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;border-bottom:1px solid #2c3e66}
+  td{border-bottom:1px solid #22345a}
+  .neg{color:var(--bad)}
+
+  .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:40;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="emoji">🏆</div>
+    <h1>La Grande Sfida di Dimagrimento<br>degli RLST</h1>
+    <p>Vince chi perde la percentuale più alta del proprio peso di partenza</p>
+  </header>
+
+  <section id="form"></section>
+
+  <button class="btn" id="go">🥁 Decreta il vincitore!</button>
+  <div class="msg-err" id="err"></div>
+  <button class="btn secondary" id="reset">Azzera i dati</button>
+
+  <section id="result">
+    <div class="podium" id="podium"></div>
+    <div class="winner-msg" id="winnerMsg"></div>
+    <div class="card" style="margin-top:14px">
+      <h2>📊 Classifica dettagliata</h2>
+      <table>
+        <thead><tr><th>Pos.</th><th>Nome</th><th>Inizio</th><th>Fine</th><th>Persi</th><th>%</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <button class="btn secondary" id="back">✏️ Modifica i pesi</button>
+  </section>
+
+  <footer>Gianpaolo · Mauro · Graziano — che vinca il migliore 💪</footer>
+</div>
+
+<div id="countdown"><div class="num" id="cdNum">3</div><div class="sub">E il vincitore è…</div></div>
+
+<script>
+(function(){
+  const PLAYERS = ["Gianpaolo","Mauro","Graziano"];
+  const STORE = "sfida-dimagrimento-v1";
+  const $ = id => document.getElementById(id);
+
+  // Costruisce le card di input
+  const form = $("form");
+  PLAYERS.forEach((name,i)=>{
+    form.insertAdjacentHTML("beforeend",`
+      <div class="card">
+        <h2>🏋️ ${name}</h2>
+        <div class="row">
+          <div><label for="s${i}">Peso iniziale</label>
+            <div class="field"><input id="s${i}" inputmode="decimal" autocomplete="off" placeholder="es. 92,5"><span class="unit">kg</span></div></div>
+          <div><label for="e${i}">Peso finale</label>
+            <div class="field"><input id="e${i}" inputmode="decimal" autocomplete="off" placeholder="es. 85,3"><span class="unit">kg</span></div></div>
+        </div>
+        <div class="live" id="l${i}"></div>
+      </div>`);
+  });
+
+  // Accetta sia la virgola sia il punto
+  const parse = v => {
+    const n = parseFloat(String(v).trim().replace(",","."));
+    return isFinite(n) && n > 0 ? n : null;
+  };
+  const fmt = (n,d=1) => n.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  function save(){
+    try{
+      const data = PLAYERS.map((_,i)=>({s:$("s"+i).value,e:$("e"+i).value}));
+      localStorage.setItem(STORE,JSON.stringify(data));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      const data = JSON.parse(localStorage.getItem(STORE)||"null");
+      if(Array.isArray(data)) data.forEach((d,i)=>{ if($("s"+i)){ $("s"+i).value=d.s||""; $("e"+i).value=d.e||""; }});
+    }catch(e){}
+  }
+
+  function updateLive(i){
+    const s = parse($("s"+i).value), e = parse($("e"+i).value), el = $("l"+i);
+    if(s && e){
+      const lost = s - e, pct = lost / s * 100;
+      el.innerHTML = lost >= 0
+        ? `Persi <b>${fmt(lost)} kg</b> → <b>${fmt(pct,2)}%</b>`
+        : `Ingrassato di <b class="neg">${fmt(-lost)} kg</b> 😅 → <b class="neg">${fmt(pct,2)}%</b>`;
+    } else el.textContent = "";
+  }
+
+  PLAYERS.forEach((_,i)=>{
+    ["s","e"].forEach(p=>{
+      $(p+i).addEventListener("input",()=>{ $(p+i).classList.remove("err"); updateLive(i); save(); });
+    });
+  });
+
+  load();
+  PLAYERS.forEach((_,i)=>updateLive(i));
+
+  function compute(){
+    let ok = true;
+    const res = PLAYERS.map((name,i)=>{
+      const s = parse($("s"+i).value), e = parse($("e"+i).value);
+      if(!s){ $("s"+i).classList.add("err"); ok=false; }
+      if(!e){ $("e"+i).classList.add("err"); ok=false; }
+      return s && e ? {name,s,e,lost:s-e,pct:(s-e)/s*100} : null;
+    });
+    if(!ok) return null;
+    // Ordina per percentuale (arrotondata a 2 decimali per gestire i pareggi)
+    res.forEach(r=>r.key=Math.round(r.pct*100));
+    res.sort((a,b)=>b.key-a.key);
+    // Posizioni con pari merito
+    res.forEach((r,i)=>{ r.pos = i>0 && r.key===res[i-1].key ? res[i-1].pos : i+1; });
+    return res;
+  }
+
+  function joinNames(arr){
+    return arr.length<=1 ? arr.join("") : arr.slice(0,-1).join(", ")+" e "+arr[arr.length-1];
+  }
+
+  function render(res){
+    const medals = {1:"🥇",2:"🥈",3:"🥉"};
+    // Ordine visivo del podio: 2° a sinistra, 1° al centro, 3° a destra
+    const order = [res[1],res[0],res[2]];
+    const cls = r => "p"+r.pos;
+    $("podium").innerHTML = order.map(r=>`
+      <div class="place ${cls(r)}">
+        <div class="medal">${medals[r.pos]}</div>
+        <div class="pname">${r.name}</div>
+        <div class="ppct">${fmt(r.pct,2)}%</div>
+        <div class="pkg">${r.lost>=0?"−":"+"}${fmt(Math.abs(r.lost))} kg</div>
+        <div class="block">${r.pos}</div>
+      </div>`).join("");
+
+    const winners = res.filter(r=>r.pos===1).map(r=>r.name);
+    const others = res.filter(r=>r.pos!==1).map(r=>r.name);
+    let html;
+    if(winners.length===1){
+      html = `🎉 Complimenti a <span class="wname">${winners[0]}</span> per aver vinto questa estenuante sfida!<br><br>
+        Ora agli altri due, l'arduo compito di accompagnare il vincitore, a recuperare parte del proprio peso, mangiando fiorentine ed altre leccornie! 🥩🍷`;
+    } else if(winners.length===2){
+      html = `🎉 Clamoroso pari merito! Complimenti a <span class="wname">${joinNames(winners)}</span> per aver vinto questa estenuante sfida!<br><br>
+        Ora a ${others[0]}, l'arduo compito di accompagnare i vincitori, a recuperare parte del proprio peso, mangiando fiorentine ed altre leccornie! 🥩🍷`;
+    } else {
+      html = `🤝 Pareggio perfetto! Complimenti a <span class="wname">${joinNames(winners)}</span>: avete vinto tutti questa estenuante sfida!<br><br>
+        Non resta che festeggiare insieme, recuperando parte del peso perso con fiorentine ed altre leccornie! 🥩🍷`;
+    }
+    $("winnerMsg").innerHTML = html;
+
+    $("tbody").innerHTML = res.map(r=>`
+      <tr><td>${medals[r.pos]}</td><td>${r.name}</td><td>${fmt(r.s)}</td><td>${fmt(r.e)}</td>
+      <td class="${r.lost<0?"neg":""}">${fmt(r.lost)}</td><td class="${r.pct<0?"neg":""}"><b>${fmt(r.pct,2)}%</b></td></tr>`).join("");
+
+    // Animazione: prima il 3°, poi il 2°, poi il 1°
+    const places = document.querySelectorAll(".place");
+    const seq = [places[2],places[0],places[1]];
+    seq.forEach((el,k)=>setTimeout(()=>el.classList.add("show"),k*700));
+    setTimeout(()=>{ $("winnerMsg").classList.add("show"); confetti(); }, 3*700);
+  }
+
+  function confetti(){
+    const colors=["#f5c518","#fca311","#2ecc71","#3498db","#e74c3c","#ffffff"];
+    for(let i=0;i<120;i++){
+      const c=document.createElement("div");
+      c.className="confetti";
+      c.style.left=Math.random()*100+"vw";
+      c.style.background=colors[i%colors.length];
+      c.style.animationDuration=(2.5+Math.random()*2.5)+"s";
+      c.style.animationDelay=(Math.random()*1.2)+"s";
+      c.style.borderRadius=Math.random()>.5?"50%":"2px";
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(),6500);
+    }
+  }
+
+  function countdown(done){
+    const box=$("countdown"), num=$("cdNum");
+    box.style.display="flex";
+    let n=3;
+    const tick=()=>{
+      if(n===0){ box.style.display="none"; done(); return; }
+      num.textContent=n; num.style.animation="none"; void num.offsetWidth; num.style.animation="";
+      if(navigator.vibrate) try{navigator.vibrate(60);}catch(e){}
+      n--; setTimeout(tick,1000);
+    };
+    tick();
+  }
+
+  $("go").addEventListener("click",()=>{
+    $("err").textContent="";
+    const res = compute();
+    if(!res){ $("err").textContent="Inserisci tutti e sei i pesi (numeri maggiori di zero)."; return; }
+    document.activeElement && document.activeElement.blur();
+    countdown(()=>{
+      ["form","go","err","reset"].forEach(id=>$(id).style.display="none");
+      $("result").style.display="block";
+      window.scrollTo({top:0,behavior:"smooth"});
+      render(res);
+    });
+  });
+
+  $("back").addEventListener("click",()=>{
+    $("result").style.display="none";
+    $("form").style.display="block"; $("go").style.display="block";
+    $("err").style.display="block"; $("reset").style.display="block";
+    $("winnerMsg").classList.remove("show");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+
+  // Azzeramento con conferma sul pulsante (niente finestre popup, che alcuni browser bloccano)
+  let resetArmed = false, resetTimer = null;
+  const resetBtn = $("reset");
+  resetBtn.addEventListener("click",()=>{
+    if(!resetArmed){
+      resetArmed = true;
+      resetBtn.textContent = "⚠️ Tocca di nuovo per confermare";
+      resetBtn.style.borderColor = "var(--bad)";
+      resetBtn.style.color = "var(--bad)";
+      resetTimer = setTimeout(disarm, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    PLAYERS.forEach((_,i)=>{ $("s"+i).value=""; $("e"+i).value=""; $("s"+i).classList.remove("err"); $("e"+i).classList.remove("err"); updateLive(i); });
+    $("err").textContent="";
+    try{ localStorage.removeItem(STORE); }catch(e){}
+    resetBtn.textContent = "✅ Dati azzerati";
+    resetBtn.style.borderColor = "var(--ok)";
+    resetBtn.style.color = "var(--ok)";
+    resetArmed = false;
+    resetTimer = setTimeout(disarm, 2000);
+  });
+  function disarm(){
+    resetArmed = false;
+    resetBtn.textContent = "Azzera i dati";
+    resetBtn.style.borderColor = "";
+    resetBtn.style.color = "";
+  }
+})();
+</script>
+</body>
+</html>
